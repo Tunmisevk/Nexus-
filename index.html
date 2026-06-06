@@ -1,0 +1,546 @@
+HTMLEOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus – Team Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f1a;--surface:#13162a;--card:#1a1f3a;--border:#252a4a;--accent:#7c6af7;--accent2:#a89af9;--glow:rgba(124,106,247,.2);--text:#e0e4ff;--muted:#6870a0;--online:#43d98c;--idle:#f0c040;--dnd:#e85050;--mention-bg:rgba(255,200,80,.08);--mention-br:#ffca50;--hover:rgba(255,255,255,.03)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;display:flex;height:100vh;overflow:hidden}
+/* SERVERS */
+.servers{width:62px;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:7px;border-right:1px solid var(--border);flex-shrink:0;overflow-y:auto}
+.servers::-webkit-scrollbar{display:none}
+.sv{width:42px;height:42px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .22s;font-size:17px;position:relative;flex-shrink:0}
+.sv::before{content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%) scaleY(0);width:4px;height:22px;background:var(--accent2);border-radius:0 4px 4px 0;transition:all .2s}
+.sv:hover,.sv.active{border-radius:28%}
+.sv.active::before,.sv:hover::before{transform:translateY(-50%) scaleY(1)}
+.sv.active{background:var(--accent)}
+.sv-div{width:30px;height:1px;background:var(--border);flex-shrink:0}
+/* CHANNELS */
+.channels{width:216px;background:var(--surface);display:flex;flex-direction:column;border-right:1px solid var(--border);flex-shrink:0}
+.sv-name{padding:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;flex-shrink:0}
+.sv-name h2{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-name:hover{background:var(--card)}
+.ch-list{flex:1;overflow-y:auto;padding:8px 0}
+.ch-list::-webkit-scrollbar{width:3px}
+.ch-list::-webkit-scrollbar-thumb{background:var(--border)}
+.ch-cat{padding:6px 8px 4px 14px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.ch-cat:hover{color:var(--text)}
+.ch-cat .add-ch-btn{font-size:16px;padding:0 4px;border-radius:4px;transition:background .15s}
+.ch-cat .add-ch-btn:hover{background:var(--card);color:var(--accent2)}
+.ch-item{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 14px;margin:1px 5px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .13s;position:relative}
+.ch-item:hover{background:var(--card);color:var(--text)}
+.ch-item.active{background:rgba(124,106,247,.14);color:var(--text)}
+.ch-item.active .ch-hash{color:var(--accent2)}
+.ch-hash{font-size:15px;width:17px;flex-shrink:0}
+.ch-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-badge{background:var(--accent);color:#fff;border-radius:50%;width:15px;height:15px;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ch-del{font-size:13px;opacity:0;transition:opacity .15s;cursor:pointer}
+.ch-item:hover .ch-del{opacity:1}
+.ch-del:hover{color:#e85050}
+.user-panel{padding:9px 7px;border-top:1px solid var(--border);background:rgba(0,0,0,.15);display:flex;align-items:center;gap:7px;flex-shrink:0}
+.up-av{width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;position:relative;cursor:pointer}
+.up-av::after{content:'';position:absolute;bottom:0;right:0;width:9px;height:9px;background:var(--online);border-radius:50%;border:2px solid var(--surface)}
+.up-name{font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis}
+.up-tag{font-size:10px;color:var(--muted)}
+.up-ctrl{display:flex;gap:3px;margin-left:auto}
+.ib{background:none;border:none;cursor:pointer;color:var(--muted);font-size:15px;padding:3px;border-radius:4px}
+.ib:hover{color:var(--text);background:var(--card)}
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.ch-header{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;background:var(--surface);flex-shrink:0}
+.ch-header-hash{font-size:19px;color:var(--muted)}
+.ch-header h3{font-size:14px;font-weight:600}
+.ch-header-desc{font-size:12px;color:var(--muted);margin-left:6px;padding-left:10px;border-left:1px solid var(--border);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-tools{display:flex;gap:3px;flex-shrink:0}
+/* MESSAGES */
+.msgs{flex:1;overflow-y:auto;padding:14px 0 6px;display:flex;flex-direction:column}
+.msgs::-webkit-scrollbar{width:4px}
+.msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.date-div{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.date-div::before,.date-div::after{content:'';flex:1;height:1px;background:var(--border)}
+.date-div span{font-size:10px;color:var(--muted);white-space:nowrap}
+.msg{display:flex;gap:12px;padding:2px 14px;transition:background .1s;position:relative;group}
+.msg:hover{background:var(--hover)}
+.msg.mention{background:var(--mention-bg);border-left:3px solid var(--mention-br);padding-left:11px}
+.msg.grouped{padding-top:0}
+.msg-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;margin-top:1px}
+.msg.grouped .msg-av{visibility:hidden}
+.msg-body{flex:1;min-width:0}
+.msg-hd{display:flex;align-items:baseline;gap:7px;margin-bottom:1px}
+.msg-author{font-size:13px;font-weight:600;cursor:pointer}
+.msg-author:hover{text-decoration:underline}
+.msg-time{font-size:10px;color:var(--muted)}
+.msg-text{font-size:13px;line-height:1.55;color:#c8d0f0;word-break:break-word}
+.msg-text a{color:var(--accent2);text-decoration:none}
+.msg-text a:hover{text-decoration:underline}
+.mention-tag{color:var(--accent2);background:rgba(124,106,247,.13);border-radius:3px;padding:0 3px;font-weight:500}
+.code-inline{font-family:'Space Mono',monospace;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:4px;padding:1px 4px;font-size:11px;color:#c8f0ff}
+.msg-reactions{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.rxn{display:flex;align-items:center;gap:3px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2px 7px;font-size:11px;cursor:pointer;transition:all .18s;user-select:none}
+.rxn:hover,.rxn.on{background:rgba(124,106,247,.14);border-color:var(--accent)}
+.rxn.on .rxn-cnt{color:var(--accent2)}
+.rxn-cnt{font-weight:600;color:var(--muted)}
+.msg-actions{position:absolute;right:10px;top:2px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:3px 5px;display:none;gap:2px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.msg:hover .msg-actions{display:flex}
+.msg-act-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:3px 5px;border-radius:5px;transition:all .15s}
+.msg-act-btn:hover{background:var(--border);color:var(--text)}
+.embed{margin-top:5px;border-left:3px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;padding:9px 12px;max-width:420px}
+.embed-site{font-size:10px;color:var(--muted);margin-bottom:3px}
+.embed-title{font-size:13px;font-weight:600;color:var(--accent2);margin-bottom:3px}
+.embed-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.sys-msg{text-align:center;font-size:11px;color:var(--muted);padding:5px 14px}
+/* INPUT */
+.input-area{padding:10px 14px;flex-shrink:0}
+.input-box{background:var(--card);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;gap:7px;padding:7px 10px;transition:border .2s}
+.input-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.ia-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;padding:2px 3px;border-radius:4px;flex-shrink:0}
+.ia-btn:hover{color:var(--text);background:var(--border)}
+.input-box input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:13px}
+.input-box input::placeholder{color:var(--muted)}
+.send-btn{background:var(--accent);border:none;color:#fff;width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.send-btn:hover{background:var(--accent2);transform:scale(1.07)}
+.typing-row{padding:2px 14px 5px;font-size:11px;color:var(--muted);height:20px;display:flex;align-items:center;gap:5px}
+.tdots{display:flex;gap:2px}
+.tdots span{width:4px;height:4px;background:var(--muted);border-radius:50%;animation:bounce .9s infinite}
+.tdots span:nth-child(2){animation-delay:.15s}
+.tdots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+/* MEMBERS */
+.members{width:216px;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;padding:10px 0;flex-shrink:0}
+.members::-webkit-scrollbar{width:3px}
+.members::-webkit-scrollbar-thumb{background:var(--border)}
+.mem-sec{padding:4px 7px 4px 14px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:7px}
+.mem{display:flex;align-items:center;gap:9px;padding:5px 7px 5px 13px;margin:1px 5px;border-radius:6px;cursor:pointer;transition:all .13s}
+.mem:hover{background:var(--card)}
+.mem-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;position:relative}
+.sdot{position:absolute;bottom:0;right:0;width:8px;height:8px;border-radius:50%;border:2px solid var(--surface)}
+.mem-name{font-size:12px;color:var(--muted)}
+.mem:hover .mem-name{color:var(--text)}
+.mem-role{font-size:10px;color:var(--accent2);font-weight:600}
+/* EMOJI PICKER */
+.emoji-picker{position:fixed;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;z-index:200;display:none;flex-wrap:wrap;gap:4px;width:220px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.emoji-picker.open{display:flex}
+.ep-emoji{font-size:20px;cursor:pointer;padding:4px;border-radius:6px;transition:background .15s}
+.ep-emoji:hover{background:var(--border)}
+/* TOAST */
+.toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--card);border:1px solid var(--border);border-radius:11px;padding:8px 16px;font-size:12px;opacity:0;transition:all .28s;pointer-events:none;z-index:400;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:16px;color:var(--accent2)}
+.modal input{width:100%;padding:9px 12px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;margin-bottom:10px;transition:border .2s}
+.modal input:focus{border-color:var(--accent)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end}
+.mbtn{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:12px;transition:all .18s}
+.mbtn.p{background:var(--accent);color:#fff}
+.mbtn.p:hover{background:var(--accent2)}
+.mbtn.g{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.mbtn.g:hover{border-color:var(--accent);color:var(--accent)}
+.db-tag{font-size:10px;background:rgba(124,106,247,.15);color:var(--accent2);border-radius:6px;padding:2px 7px}
+</style>
+</head>
+<body>
+
+<!-- SERVERS -->
+<div class="servers" id="server-list">
+  <div class="sv active" title="Nexus HQ">🚀</div>
+  <div class="sv" title="Design Team">🎨</div>
+  <div class="sv" title="Dev Lab">⚡</div>
+  <div class="sv" title="Game Night">🎮</div>
+  <div class="sv-div"></div>
+  <div class="sv" style="font-size:22px;color:var(--online)" title="Add Server" onclick="toast('➕ Server creation coming soon!')">+</div>
+</div>
+
+<!-- CHANNELS -->
+<div class="channels">
+  <div class="sv-name">
+    <h2 id="server-title">Nexus HQ</h2>
+    <span style="color:var(--muted)">∨</span>
+  </div>
+  <div class="ch-list" id="ch-list"></div>
+  <div class="user-panel">
+    <div class="up-av" id="my-avatar" onclick="editProfile()">JD</div>
+    <div>
+      <div class="up-name" id="my-name">JordanDev</div>
+      <div class="up-tag" id="my-tag">#5432 · Online</div>
+    </div>
+    <div class="up-ctrl">
+      <button class="ib" title="Toggle mute" onclick="toggleMute()" id="mic-btn">🎤</button>
+      <button class="ib" title="Settings" onclick="openSettings()">⚙</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="ch-header">
+    <span class="ch-header-hash" id="hdr-hash">#</span>
+    <h3 id="hdr-name">general</h3>
+    <span class="ch-header-desc" id="hdr-desc">General discussion for the whole team</span>
+    <div class="header-tools">
+      <button class="ib" onclick="searchMsgs()" title="Search messages">🔍</button>
+      <button class="ib" onclick="toast('🔔 Notifications configured')" title="Notifications">🔔</button>
+      <button class="ib" onclick="toggleMembers()" title="Toggle members">👥</button>
+    </div>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="typing-row" id="typing-row"></div>
+  <div class="input-area">
+    <div class="input-box">
+      <button class="ia-btn" onclick="toggleEmojiPicker()" title="Emoji">😊</button>
+      <input type="text" id="msg-input" placeholder="Message #general" maxlength="2000">
+      <button class="ia-btn" onclick="toast('📎 File upload coming soon!')" title="Attach">📎</button>
+      <button class="ia-btn" onclick="toast('@ Mention a member')" title="Mention">@</button>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBERS -->
+<div class="members" id="members-panel">
+  <div class="mem-sec">Online — <span id="online-count">0</span></div>
+  <div id="online-members"></div>
+  <div class="mem-sec">Offline — <span id="offline-count">0</span></div>
+  <div id="offline-members"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- EMOJI PICKER -->
+<div class="emoji-picker" id="emoji-picker">
+  👍 ❤️ 😂 🎉 🔥 😮 😢 👀 🚀 ✅ 💯 🤔 😎 🙏 💪 ⚡ 🌟 🎨 💻 🧠
+  .split(' ').filter(Boolean).map(e=>`<div class="ep-emoji">${e}</div>`).join('')
+</div>
+
+<!-- CHANNEL MODAL -->
+<div class="overlay" id="ch-modal">
+  <div class="modal">
+    <h3>✚ New Channel</h3>
+    <input type="text" id="ch-name-input" placeholder="channel-name" maxlength="30">
+    <input type="text" id="ch-desc-input" placeholder="Description (optional)" maxlength="80">
+    <div class="modal-btns">
+      <button class="mbtn g" onclick="closeCh()">Cancel</button>
+      <button class="mbtn p" onclick="createChannel()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="overlay" id="settings-modal">
+  <div class="modal">
+    <h3>⚙ Settings</h3>
+    <input type="text" id="s-name" placeholder="Display name" maxlength="30">
+    <div class="modal-btns">
+      <button class="mbtn g" onclick="document.getElementById('settings-modal').classList.remove('open')">Cancel</button>
+      <button class="mbtn p" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════ DB ═══════ */
+const DB={
+  save(k,v){try{localStorage.setItem('nexus_'+k,JSON.stringify(v))}catch(e){}},
+  load(k,d){try{const v=localStorage.getItem('nexus_'+k);return v?JSON.parse(v):d}catch(e){return d}}
+};
+
+/* ═══════ STATE ═══════ */
+const MEMBERS=[
+  {id:'m1',name:'alice_designs',initials:'AL',color:'#7c6af7',role:'Designer',status:'online'},
+  {id:'m2',name:'bob_codes',initials:'BO',color:'#43a8f7',role:'Developer',status:'online'},
+  {id:'m3',name:'carol_pm',initials:'CA',color:'#43d98c',role:'Product',status:'idle'},
+  {id:'m4',name:'dan_fullstack',initials:'DA',color:'#f78c43',role:'Full-stack',status:'offline'},
+  {id:'m5',name:'eva_qa',initials:'EV',color:'#f740a8',role:'QA',status:'offline'},
+];
+
+let channels=DB.load('channels',[
+  {id:'general',name:'general',desc:'General discussion for the whole team',type:'text'},
+  {id:'announcements',name:'announcements',desc:'Important team updates',type:'text'},
+  {id:'random',name:'random',desc:'Off-topic chat',type:'text'},
+  {id:'dev-updates',name:'dev-updates',desc:'Engineering news',type:'text'},
+  {id:'design-feedback',name:'design-feedback',desc:'Design reviews',type:'text'},
+]);
+
+let messages=DB.load('messages',{
+  general:[
+    {id:1,author:'alice_designs',color:'#a89af9',av:'AL',avColor:'#7c6af7',text:'Hey team! 👋 Just pushed the new landing page designs to Figma. Would love everyone\'s eyes on it.',time:'9:04 AM',grouped:false,reactions:[{e:'👀',n:4,on:false},{e:'🔥',n:2,on:false}]},
+    {id:2,author:'alice_designs',color:'#a89af9',av:'AL',avColor:'#7c6af7',text:'Link here: <a href="#">figma.com/file/nexus-landing-v3</a> 🎨',time:'9:05 AM',grouped:true,reactions:[]},
+    {id:3,author:'bob_codes',color:'#70c8ff',av:'BO',avColor:'#43a8f7',text:'Nice! The hero section is 🔥. Quick question — are we sticking with <span class="code-inline">--accent-violet</span> or switching to the new blue?',time:'9:12 AM',grouped:false,reactions:[{e:'❤️',n:3,on:false}]},
+    {id:4,author:'carol_pm',color:'#60f0a8',av:'CA',avColor:'#43d98c',text:'<span class="mention-tag">@JordanDev</span> standup pushed to 11am. Also <span class="mention-tag">@alice_designs</span> the mobile nav looks really clean!',time:'9:18 AM',grouped:false,mention:true,reactions:[]},
+    {id:5,author:'dan_fullstack',color:'#ffb870',av:'DA',avColor:'#f78c43',text:'Deployed API changes to staging 👉 <a href="#">staging.nexushq.dev</a>',time:'9:31 AM',grouped:false,reactions:[{e:'✅',n:5,on:true},{e:'🚀',n:3,on:false}]},
+  ],
+  announcements:[
+    {id:101,author:'carol_pm',color:'#60f0a8',av:'CA',avColor:'#43d98c',text:'📢 Team all-hands this Friday at 3pm. Please block your calendars.',time:'Yesterday',grouped:false,reactions:[{e:'✅',n:4,on:false}]},
+  ],
+  random:[],
+  'dev-updates':[
+    {id:201,author:'bob_codes',color:'#70c8ff',av:'BO',avColor:'#43a8f7',text:'Deployed v2.4.1-beta. All checks passing ✅',time:'2h ago',grouped:false,reactions:[{e:'🚀',n:6,on:false}]},
+  ],
+  'design-feedback':[],
+});
+
+let myName=DB.load('myName','JordanDev');
+let myColor=DB.load('myColor','#f740a8');
+let curChannel='general';
+let membersVisible=true;
+let muted=false;
+let msgIdCounter=DB.load('msgIdCounter',500);
+let unreadCounts=DB.load('unread',{random:3,'dev-updates':12});
+
+function persist(){
+  DB.save('channels',channels);DB.save('messages',messages);
+  DB.save('myName',myName);DB.save('myColor',myColor);
+  DB.save('msgIdCounter',msgIdCounter);DB.save('unread',unreadCounts);
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ═══════ CHANNELS ═══════ */
+function renderChannels(){
+  const el=document.getElementById('ch-list');
+  el.innerHTML=`<div class="ch-cat">▾ Text Channels <span class="add-ch-btn" onclick="openChModal()" title="Add channel">＋</span></div>`
+    +channels.filter(c=>c.type==='text').map(c=>{
+      const unread=unreadCounts[c.id]||0;
+      return`<div class="ch-item ${c.id===curChannel?'active':''}" onclick="switchChannel('${c.id}')">
+        <span class="ch-hash">#</span>
+        <span class="ch-nm">${c.name}</span>
+        ${unread?`<span class="ch-badge">${unread}</span>`:''}
+        ${c.id!=='general'?`<span class="ch-del" onclick="deleteChannel(event,'${c.id}')" title="Delete">✕</span>`:''}
+      </div>`;
+    }).join('')
+    +`<div class="ch-cat" style="margin-top:8px">▾ Voice Channels</div>
+    <div class="ch-item"><span class="ch-hash">🔊</span><span class="ch-nm">Lounge</span></div>
+    <div class="ch-item"><span class="ch-hash">🔊</span><span class="ch-nm">Team Standup</span></div>`;
+}
+
+function switchChannel(id){
+  curChannel=id;
+  const ch=channels.find(c=>c.id===id);
+  if(unreadCounts[id])delete unreadCounts[id];
+  document.getElementById('hdr-name').textContent=ch?.name||id;
+  document.getElementById('hdr-hash').textContent=ch?.type==='text'?'#':'🔊';
+  document.getElementById('hdr-desc').textContent=ch?.desc||'';
+  document.getElementById('msg-input').placeholder=`Message #${ch?.name||id}`;
+  renderChannels();renderMessages();persist();
+}
+
+function openChModal(){document.getElementById('ch-modal').classList.add('open');setTimeout(()=>document.getElementById('ch-name-input').focus(),50);}
+function closeCh(){document.getElementById('ch-modal').classList.remove('open');}
+function createChannel(){
+  const name=document.getElementById('ch-name-input').value.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+  if(!name)return;
+  if(channels.find(c=>c.id===name)){toast('⚠️ Channel already exists');return;}
+  const desc=document.getElementById('ch-desc-input').value.trim();
+  channels.push({id:name,name,desc,type:'text'});
+  messages[name]=[];
+  persist();closeCh();renderChannels();
+  switchChannel(name);
+  document.getElementById('ch-name-input').value='';document.getElementById('ch-desc-input').value='';
+  toast(`✅ #${name} created`);
+}
+function deleteChannel(e,id){
+  e.stopPropagation();
+  if(!confirm(`Delete #${id}?`))return;
+  channels=channels.filter(c=>c.id!==id);
+  delete messages[id];
+  if(curChannel===id)switchChannel('general');
+  persist();renderChannels();toast(`🗑 #${id} deleted`);
+}
+
+/* ═══════ MESSAGES ═══════ */
+function msgHTML(m){
+  const reactions=m.reactions&&m.reactions.length?`<div class="msg-reactions">${m.reactions.map((r,ri)=>`<div class="rxn ${r.on?'on':''}" onclick="toggleReaction('${curChannel}',${m.id},${ri})">${r.e} <span class="rxn-cnt">${r.n}</span></div>`).join('')}</div>`:'';
+  const isMine=m.author===myName;
+  return`<div class="msg ${m.grouped?'grouped':''} ${m.mention?'mention':''}" id="msg-${m.id}">
+    <div class="msg-av" style="background:${m.avColor}">${m.av}</div>
+    <div class="msg-body">
+      ${!m.grouped?`<div class="msg-hd"><span class="msg-author" style="color:${m.color}">${m.author}</span><span class="msg-time">${m.time}</span></div>`:''}
+      <div class="msg-text">${m.text}</div>
+      ${reactions}
+    </div>
+    <div class="msg-actions">
+      <button class="msg-act-btn" onclick="addReactionMenu(${m.id})" title="Add reaction">😊</button>
+      ${isMine?`<button class="msg-act-btn" onclick="deleteMsg(${m.id})" title="Delete">🗑</button>`:''}
+    </div>
+  </div>`;
+}
+
+function renderMessages(){
+  const el=document.getElementById('msgs');
+  const msgs=messages[curChannel]||[];
+  if(!msgs.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">No messages yet. Be the first to say something! 👋</div>';return;}
+  el.innerHTML=`<div class="date-div"><span>Today</span></div>`+msgs.map(msgHTML).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+function sendMessage(){
+  const input=document.getElementById('msg-input');
+  const text=input.value.trim();
+  if(!text)return;
+  const now=new Date();
+  const time=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const last=messages[curChannel]?.slice(-1)[0];
+  const grouped=last?.author===myName&&Date.now()-last?.ts<120000;
+  const msg={
+    id:++msgIdCounter,author:myName,color:myColor,av:myName.slice(0,2).toUpperCase(),
+    avColor:myColor,text:escapeHTML(text),time,grouped,reactions:[],ts:Date.now()
+  };
+  if(!messages[curChannel])messages[curChannel]=[];
+  messages[curChannel].push(msg);
+  input.value='';
+  persist();renderMessages();
+  // Simulate reply from bot
+  setTimeout(()=>simulateReply(),2000+Math.random()*2000);
+}
+
+function escapeHTML(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function simulateReply(){
+  const bots=[
+    {name:'alice_designs',color:'#a89af9',av:'AL',avColor:'#7c6af7',texts:['Looks great! 🎨','On it! Will check now.','Nice update 👍','Let me review this.']},
+    {name:'bob_codes',color:'#70c8ff',av:'BO',avColor:'#43a8f7',texts:['Got it, deploying now ⚡','Checked — all good!','Interesting, I\'ll dig into it.','PR up in 5 min 🚀']},
+  ];
+  const bot=bots[Math.floor(Math.random()*bots.length)];
+  const text=bot.texts[Math.floor(Math.random()*bot.texts.length)];
+  const now=new Date();
+  const msg={
+    id:++msgIdCounter,author:bot.name,color:bot.color,av:bot.av,avColor:bot.avColor,
+    text,time:now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),grouped:false,reactions:[],ts:Date.now()
+  };
+  messages[curChannel].push(msg);
+  persist();renderMessages();
+  // Show typing briefly
+  const tr=document.getElementById('typing-row');
+  tr.innerHTML='';
+}
+
+function showTyping(name){
+  const tr=document.getElementById('typing-row');
+  tr.innerHTML=`<div class="tdots"><span></span><span></span><span></span></div><span>${name} is typing...</span>`;
+  setTimeout(()=>{tr.innerHTML='';},3000);
+}
+
+function deleteMsg(id){
+  messages[curChannel]=messages[curChannel].filter(m=>m.id!==id);
+  persist();renderMessages();toast('🗑 Message deleted');
+}
+
+function toggleReaction(ch,msgId,ri){
+  const msg=messages[ch]?.find(m=>m.id===msgId);if(!msg)return;
+  const r=msg.reactions[ri];if(!r)return;
+  r.on=!r.on;r.n+=r.on?1:-1;if(r.n<=0)msg.reactions.splice(ri,1);
+  persist();renderMessages();
+}
+
+function addReactionMenu(msgId){
+  const emojis=['👍','❤️','😂','🔥','👀','✅','🚀','😮'];
+  const emoji=emojis[Math.floor(Math.random()*emojis.length)];
+  const msg=messages[curChannel]?.find(m=>m.id===msgId);if(!msg)return;
+  const existing=msg.reactions.find(r=>r.e===emoji);
+  if(existing){existing.n++;existing.on=true;}
+  else msg.reactions.push({e:emoji,n:1,on:true});
+  persist();renderMessages();
+}
+
+/* ═══════ EMOJI PICKER ═══════ */
+const EMOJIS=['😀','😂','😍','🤔','😎','🥳','😢','😡','👍','👎','❤️','🔥','🎉','✅','🚀','💯','⚡','🎨','💻','🧠','🌟','💪','🙏','👀'];
+function toggleEmojiPicker(){
+  const picker=document.getElementById('emoji-picker');
+  picker.innerHTML=EMOJIS.map(e=>`<div class="ep-emoji" onclick="insertEmoji('${e}')">${e}</div>`).join('');
+  picker.classList.toggle('open');
+  if(picker.classList.contains('open')){
+    const input=document.getElementById('msg-input');
+    const rect=input.getBoundingClientRect();
+    picker.style.bottom=(window.innerHeight-rect.top+8)+'px';
+    picker.style.left=rect.left+'px';
+  }
+}
+function insertEmoji(e){
+  const input=document.getElementById('msg-input');
+  input.value+=e;input.focus();
+  document.getElementById('emoji-picker').classList.remove('open');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.emoji-picker')&&!e.target.closest('.ia-btn'))document.getElementById('emoji-picker').classList.remove('open');});
+
+/* ═══════ MEMBERS ═══════ */
+function renderMembers(){
+  const online=MEMBERS.filter(m=>m.status!=='offline');
+  const offline=MEMBERS.filter(m=>m.status==='offline');
+  document.getElementById('online-count').textContent=online.length;
+  document.getElementById('offline-count').textContent=offline.length;
+  const statusDotColor={online:'var(--online)',idle:'var(--idle)',dnd:'var(--dnd)',offline:'#505070'};
+  const memHTML=m=>`<div class="mem" onclick="toast('👤 ${m.name}')">
+    <div class="mem-av" style="background:${m.color};${m.status==='offline'?'opacity:.5':''}">
+      <span class="sdot" style="background:${statusDotColor[m.status]||'#505070'}"></span>${m.initials}
+    </div>
+    <div><div class="mem-name" ${m.status==='offline'?'style="opacity:.5"':''}>${m.name}</div><div class="mem-role">${m.role}</div></div>
+  </div>`;
+  document.getElementById('online-members').innerHTML=online.map(memHTML).join('');
+  document.getElementById('offline-members').innerHTML=offline.map(memHTML).join('');
+}
+function toggleMembers(){
+  const p=document.getElementById('members-panel');
+  membersVisible=!membersVisible;
+  p.style.display=membersVisible?'':'none';
+}
+
+/* ═══════ SETTINGS ═══════ */
+function openSettings(){
+  document.getElementById('s-name').value=myName;
+  document.getElementById('settings-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('s-name').focus(),50);
+}
+function saveSettings(){
+  const name=document.getElementById('s-name').value.trim();
+  if(name){myName=name;document.getElementById('my-name').textContent=myName;}
+  persist();document.getElementById('settings-modal').classList.remove('open');toast('✅ Settings saved');
+}
+function editProfile(){openSettings();}
+function toggleMute(){
+  muted=!muted;
+  document.getElementById('mic-btn').textContent=muted?'🔇':'🎤';
+  document.getElementById('my-tag').textContent=`#5432 · ${muted?'Muted':'Online'}`;
+  toast(muted?'🔇 Muted':'🎤 Unmuted');
+}
+function searchMsgs(){
+  const q=prompt('Search messages:');
+  if(!q)return;
+  const res=(messages[curChannel]||[]).filter(m=>m.text.includes(q));
+  toast(res.length?`🔍 Found ${res.length} message(s)`:'🔍 No results');
+}
+
+/* ═══════ EVENTS ═══════ */
+document.getElementById('msg-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+});
+document.getElementById('msg-input').addEventListener('input',e=>{
+  if(e.target.value.length>0)showTyping('alice_designs');
+});
+document.querySelectorAll('.sv').forEach(sv=>{
+  sv.addEventListener('click',function(){
+    document.querySelectorAll('.sv').forEach(s=>s.classList.remove('active'));
+    this.classList.add('active');
+    toast('🚀 Server switched');
+  });
+});
+document.getElementById('ch-modal').addEventListener('click',e=>{if(e.target===document.getElementById('ch-modal'))closeCh();});
+document.getElementById('settings-modal').addEventListener('click',e=>{if(e.target===document.getElementById('settings-modal'))document.getElementById('settings-modal').classList.remove('open');});
+document.getElementById('ch-name-input').addEventListener('keydown',e=>{if(e.key==='Enter')createChannel();});
+document.getElementById('s-name').addEventListener('keydown',e=>{if(e.key==='Enter')saveSettings();});
+
+/* ═══════ INIT ═══════ */
+renderChannels();renderMessages();renderMembers();
+document.getElementById('my-name').textContent=myName;
+toast('💾 Chat history restored from database');
+</script>
+</body>
+</html>
